@@ -32,6 +32,8 @@ Open [http://127.0.0.1:8790](http://127.0.0.1:8790). For hot reload, run `npm ru
 
 ![Progress scoreboard](docs/images/scoreboard.jpg)
 
+[Storefront vulnerability write-ups](docs/guides/vulnerability-writeups.md) covers how to find and complete the 18 requested Web and API cases, with before and after screenshots.
+
 | Track  | Cases | Reference                                                                                   | Illustrated guide                     |
 | ------ | ----: | ------------------------------------------------------------------------------------------- | ------------------------------------- |
 | Web    |    20 | [OWASP Top 10:2025](https://top10.owasp.org/2025/)                                          | [Web and API](docs/guides/web-api.md) |

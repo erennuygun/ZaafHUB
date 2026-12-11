@@ -11,3 +11,5 @@ This record covers the English public storefront edition.
 | Dependencies   | `npm audit` reported zero known vulnerabilities at verification time.                                                                      |
 
 The model tests use simulated provider responses. A live account, balance or API key is unnecessary for grading the cases.
+
+The storefront write-up capture navigates to all 18 requested Web and API records through **Service activity**. It checks that each record initially shows the affected component, then confirms that selecting the recommended control reveals the finding and its regression check.

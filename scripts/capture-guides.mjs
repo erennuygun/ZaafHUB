@@ -5,6 +5,7 @@ import { chromium } from '@playwright/test';
 import { STANDARDS, areaForCase } from '@zaafhub/shared';
 import { CASES } from '../apps/api/dist/cases.js';
 import { createApplication } from '../apps/api/dist/server.js';
+import { captureWriteups } from './capture-writeups.mjs';
 
 const dir = fileURLToPath(new URL('../docs/images/', import.meta.url));
 const guides = new URL('../docs/guides/', import.meta.url);
@@ -71,6 +72,7 @@ try {
     }
     await writeFile(new URL(file + '.md', guides), markdown.trimEnd() + '\n');
   }
+  await captureWriteups({ cases: CASES, page, origin, imageDirectory: dir, guides });
   console.log(`Captured ${CASES.length} case screenshots and generated three guides.`);
 } finally {
   await browser?.close();
