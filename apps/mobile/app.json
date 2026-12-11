@@ -1,0 +1,15 @@
+{
+  "expo": {
+    "name": "ZaafHUB",
+    "slug": "zaafhub-training",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "ios": {
+      "bundleIdentifier": "dev.zaafhub.training",
+      "infoPlist": { "NSAppTransportSecurity": { "NSAllowsLocalNetworking": true } }
+    },
+    "android": { "package": "dev.zaafhub.training" },
+    "plugins": ["expo-secure-store"]
+  }
+}

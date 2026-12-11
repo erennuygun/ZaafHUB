@@ -1,0 +1,40 @@
+{
+  "name": "zaafhub",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "ZaafHUB defensive security training for web, API, mobile and AI.",
+  "workspaces": [
+    "apps/api",
+    "apps/web",
+    "apps/mobile",
+    "packages/shared"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "postinstall": "npm run build -w @zaafhub/shared",
+    "build": "npm run build -w @zaafhub/shared && npm run build -w @zaafhub/web && npm run build -w @zaafhub/api",
+    "start": "node apps/api/dist/index.js",
+    "dev": "npm run build -w @zaafhub/shared && node scripts/dev.mjs",
+    "test": "npm run build -w @zaafhub/shared && node --import tsx --test apps/api/src/*.test.ts",
+    "test:e2e": "npm run build && playwright test",
+    "typecheck": "npm run build -w @zaafhub/shared && npm run typecheck --workspaces --if-present",
+    "docs:screenshots": "npm run build && node scripts/capture-guides.mjs",
+    "mobile:ios": "npm run ios -w @zaafhub/mobile",
+    "mobile:android": "npm run android -w @zaafhub/mobile",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.0",
+    "prettier": "3.10.2",
+    "tsx": "4.20.6",
+    "typescript": "5.9.3"
+  },
+  "overrides": {
+    "@expo/fingerprint": {
+      "minimatch": "11.0.12"
+    }
+  }
+}
