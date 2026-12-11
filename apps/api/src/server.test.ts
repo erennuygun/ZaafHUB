@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -64,7 +65,7 @@ test('the removed training data and routes are no longer served', async (t) => {
   ).json();
   assert.deepEqual(Object.keys(bootstrap), ['controlToken']);
   const web = client(origin, { 'x-zaafhub-control': bootstrap.controlToken });
-  assert.deepEqual(await (await web('/api/health')).json(), { name: 'ZaafHUB' });
+  assert.deepEqual(await (await web('/api/health')).json(), { name: 'ZaafHUB', mode: 'training' });
   assert.equal((await web('/api/mobile/catalog')).status, 404);
   assert.equal((await web('/api/tasks/web-01/answer', 'POST', { choice: 0 })).status, 404);
 });
@@ -144,4 +145,20 @@ test('hosted provider routing and credentials are isolated by provider', async (
   );
   assert.equal((await web(`${prefix}/claude`, 'DELETE', {})).status, 200);
   assert.equal((await web(`${prefix}/claude/models`, 'POST', {})).status, 400);
+});
+
+test('every catalogued vulnerability is reachable and solves its challenge', async (t) => {
+  const app = createApplication({ dataDirectory: ':memory:' });
+  t.after(() => app.close());
+  const origin = await listen(app);
+  const child = spawn(process.execPath, ['scripts/verify-challenges.mjs'], {
+    env: { ...process.env, ZH_BASE: origin, ZH_PLAYER: 'test-suite' },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  let output = '';
+  child.stdout.on('data', (chunk) => (output += chunk.toString()));
+  child.stderr.on('data', (chunk) => (output += chunk.toString()));
+  const code = await new Promise<number | null>((resolve) => child.on('exit', resolve));
+  assert.equal(code, 0, output);
+  assert.match(output, /Solved 151\/151/);
 });

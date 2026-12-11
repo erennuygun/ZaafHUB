@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "ZaafHUB demo storefront and local model connection settings.",
+  "description": "ZaafHUB \u2014 a deliberately vulnerable web and mobile storefront with 151 security challenges.",
   "workspaces": [
     "apps/api",
     "apps/web",
@@ -21,10 +21,13 @@
     "test": "npm run build -w @zaafhub/shared && node --import tsx --test apps/api/src/*.test.ts",
     "test:e2e": "npm run build && playwright test",
     "typecheck": "npm run build -w @zaafhub/shared && npm run typecheck --workspaces --if-present",
-    "docs:screenshots": "npm run build && node scripts/capture-storefront.mjs",
+    "docs:screenshots": "npm run build && node scripts/capture-writeup.mjs",
     "mobile:ios": "npm run ios -w @zaafhub/mobile",
     "mobile:android": "npm run android -w @zaafhub/mobile",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "test:challenges": "npm run build -w @zaafhub/api && node scripts/run-challenge-tests.mjs",
+    "docs:challenges": "node scripts/generate-challenge-doc.mjs",
+    "docs:writeup": "npm run build && node scripts/capture-writeup.mjs"
   },
   "devDependencies": {
     "@playwright/test": "1.66.0",

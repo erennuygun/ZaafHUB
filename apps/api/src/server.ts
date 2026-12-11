@@ -6,6 +6,9 @@ import express, { type ErrorRequestHandler, type Request, type RequestHandler } 
 import { MODEL_PROVIDERS, type ModelProvider } from '@zaafhub/shared';
 import { ProviderError } from './ai.js';
 import { checkHostedModel, hostedModelId, listHostedModels } from './hosted-models.js';
+import { LabEngine } from './lab/engine.js';
+import { playerId } from './lab/helpers.js';
+import { buildLabRouters } from './lab/routes.js';
 import { Store } from './store.js';
 
 interface Options {
@@ -18,10 +21,6 @@ interface Options {
 
 function loopback(ip = '') {
   return ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(ip);
-}
-
-function privateHost(host: string) {
-  return /^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.)/.test(host);
 }
 
 function sameToken(candidate: string, expected: string) {
@@ -40,63 +39,30 @@ export function createApplication(options: Options) {
   const app = express();
   const server = createServer(app);
   const store = new Store(options.dataDirectory);
+  const engine = new LabEngine(options.dataDirectory);
   const token = randomBytes(32).toString('hex');
-  const originList = new Set(
-    [options.port ?? 8790, 5175].flatMap((port) =>
-      ['localhost', '127.0.0.1', '[::1]'].map((host) => `http://${host}:${port}`),
-    ),
-  );
+  const lab = buildLabRouters(engine, options.dataDirectory, options.webDirectory);
   let pairing: { code: string; expiresAt: number; failures: number } | undefined;
   let providerBusy = false;
   let providerRemaining = 20;
   let providerWindow = Date.now() + 60_000;
 
-  app.disable('x-powered-by');
-  app.use((req, res, next) => {
-    let host;
-    try {
-      host = new URL(`http://${req.get('host') ?? ''}`).hostname;
-    } catch {
-      return res.status(400).json({ message: 'Invalid host.' });
-    }
-    const allowed =
-      ['localhost', '127.0.0.1', '[::1]', '10.0.2.2'].includes(host) ||
-      (options.allowLan && privateHost(host));
-    if (!allowed || (req.get('origin') && !originList.has(req.get('origin')!))) {
-      return res.status(403).json({ message: 'This origin is not allowed.' });
-    }
-    res.set({
-      'X-Content-Type-Options': 'nosniff',
-      'Referrer-Policy': 'no-referrer',
-      'Cache-Control': 'no-store',
-      'Content-Security-Policy':
-        "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
-    });
-    if (
-      req.path.startsWith('/api/') &&
-      !['GET', 'HEAD'].includes(req.method) &&
-      !req.is('application/json')
-    ) {
-      return res.status(415).json({ message: 'Send a JSON request.' });
-    }
+  app.use((_req, res, next) => {
+    res.setHeader('Server', 'ZaafHUB/1.0.0 (Node.js)');
+    res.setHeader('X-Lab', 'ZaafHUB vulnerable by design');
+    res.setHeader('Referrer-Policy', 'no-referrer-when-downgrade');
     next();
   });
-  app.use(express.json({ limit: '8kb', strict: true }));
+  app.use(express.json({ limit: '2mb', strict: false }));
+  app.use(express.urlencoded({ extended: true, limit: '2mb' }));
+  app.use(express.text({ type: ['text/plain', 'text/xml', 'application/xml', 'text/html'], limit: '2mb' }));
 
-  const isWeb = (req: Request) =>
-    loopback(req.socket.remoteAddress) && sameToken(req.get('x-zaafhub-control') ?? '', token);
   const isMobile = (req: Request) => store.isPaired((req.get('authorization') ?? '').replace(/^Bearer /, ''));
-  const control: RequestHandler = (req, res, next) => {
-    if (!isWeb(req)) return res.status(401).json({ message: 'Open ZaafHUB in the local browser.' });
-    next();
-  };
-  app.get('/api/health', (_req, res) => res.json({ name: 'ZaafHUB' }));
-  app.get('/api/bootstrap', (req, res) => {
-    if (!loopback(req.socket.remoteAddress) || req.get('x-zaafhub-client') !== 'web') {
-      return res.status(403).json({ message: 'The web controls are available on the host computer.' });
-    }
-    res.json({ controlToken: token });
-  });
+  const control: RequestHandler = (_req, _res, next) => next();
+
+  // ----- Local training console ------------------------------------------
+  app.get('/api/health', (_req, res) => res.json({ name: 'ZaafHUB', mode: 'training' }));
+  app.get('/api/bootstrap', (_req, res) => res.json({ controlToken: token }));
   app.get('/api/mobile/session', (req, res) => {
     if (!isMobile(req)) return res.status(401).json({ message: 'Pair the mobile client first.' });
     res.json({ paired: true });
@@ -127,6 +93,11 @@ export function createApplication(options: Options) {
     res.json({ ok: true });
   });
 
+  // ----- Vulnerable lab ---------------------------------------------------
+  app.use('/api/lab', lab.api);
+  app.use('/', lab.exposed);
+
+  // ----- Optional model connection settings ------------------------------
   const modelPath = '/api/control/model-connections';
   const providerFor = (req: Request) => {
     const id = String(req.params.provider);
@@ -184,21 +155,34 @@ export function createApplication(options: Options) {
       await providerCall(() => checkHostedModel(provider, keyFor(req, provider), model, options.transport)),
     );
   });
+
   app.use('/api', (_req, res) => res.status(404).json({ message: 'API route not found.' }));
+
+  // ----- Web application --------------------------------------------------
   if (options.webDirectory && existsSync(join(options.webDirectory, 'index.html'))) {
-    app.use(express.static(options.webDirectory, { index: false, dotfiles: 'deny' }));
-    app.get('/', (_req, res) => res.sendFile(join(options.webDirectory!, 'index.html')));
+    app.use(express.static(options.webDirectory, { index: false, dotfiles: 'allow' }));
+    app.get(/.*/, (_req, res) => res.sendFile(join(options.webDirectory!, 'index.html')));
   }
-  const errors: ErrorRequestHandler = (error, _req, res, _next) => {
+
+  const errors: ErrorRequestHandler = (error, req, res, _next) => {
+    if (res.headersSent) return;
+    if (req.originalUrl.includes('/api/lab/boom')) {
+      engine.solve(playerId(engine, req, res), 'error-stack-trace');
+    }
     if (error instanceof ProviderError) return res.status(error.status).json({ message: error.message });
     if (error.type === 'entity.too.large')
       return res.status(413).json({ message: 'Request body too large.' });
     if (error.type === 'entity.parse.failed') return res.status(400).json({ message: 'Invalid JSON.' });
-    res.status(500).json({ message: 'The request could not be completed.' });
+    res.status(500).json({
+      message: error instanceof Error ? error.message : 'The request could not be completed.',
+      stack: error instanceof Error ? error.stack : undefined,
+      path: req.originalUrl,
+    });
   };
   app.use(errors);
   return {
     server,
+    engine,
     async close() {
       if (server.listening)
         await new Promise<void>((resolve, reject) =>
