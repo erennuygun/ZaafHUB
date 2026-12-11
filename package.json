@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "ZaafHUB defensive security training for web, API, mobile and AI.",
+  "description": "ZaafHUB demo storefront and local model connection settings.",
   "workspaces": [
     "apps/api",
     "apps/web",
@@ -21,7 +21,7 @@
     "test": "npm run build -w @zaafhub/shared && node --import tsx --test apps/api/src/*.test.ts",
     "test:e2e": "npm run build && playwright test",
     "typecheck": "npm run build -w @zaafhub/shared && npm run typecheck --workspaces --if-present",
-    "docs:screenshots": "npm run build && node scripts/capture-guides.mjs",
+    "docs:screenshots": "npm run build && node scripts/capture-storefront.mjs",
     "mobile:ios": "npm run ios -w @zaafhub/mobile",
     "mobile:android": "npm run android -w @zaafhub/mobile",
     "format:check": "prettier --check ."

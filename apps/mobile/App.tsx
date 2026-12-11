@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
+  Linking,
   Platform,
   Pressable,
   SafeAreaView,
@@ -11,7 +12,6 @@ import {
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import * as SecureStore from 'expo-secure-store';
-import { type Answer, type Catalog, type Task } from '@zaafhub/shared';
 
 const STORAGE_KEY = 'zaafhub.training.device';
 type Connection = { url: string; token: string };
@@ -77,15 +77,14 @@ export default function App() {
     Platform.OS === 'android' ? 'http://10.0.2.2:8790' : 'http://127.0.0.1:8790',
   );
   const [code, setCode] = useState('');
-  const [catalog, setCatalog] = useState<Catalog>();
-  const [task, setTask] = useState<Task>();
-  const [choice, setChoice] = useState<number>();
-  const [result, setResult] = useState<Answer>();
+  const [verified, setVerified] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(true);
 
   async function refresh(current: Connection) {
-    setCatalog(await request<Catalog>(current.url, '/api/mobile/catalog', current.token));
+    setVerified(false);
+    await request(current.url, '/api/mobile/session', current.token);
+    setVerified(true);
   }
 
   function action(work: () => Promise<void>) {
@@ -100,7 +99,8 @@ export default function App() {
     action(async () => {
       const saved = await SecureStore.getItemAsync(STORAGE_KEY);
       if (saved) {
-        const current = JSON.parse(saved) as Connection;
+        const { url, token } = JSON.parse(saved) as Connection;
+        const current = { url: localUrl(url), token };
         setConnection(current);
         await refresh(current);
       }
@@ -114,29 +114,15 @@ export default function App() {
     await SecureStore.setItemAsync(STORAGE_KEY, JSON.stringify(current));
     setConnection(current);
     setCode('');
-    await refresh(current);
+    setVerified(true);
   }
 
   async function disconnect() {
     await SecureStore.deleteItemAsync(STORAGE_KEY);
     setConnection(undefined);
-    setCatalog(undefined);
-    setTask(undefined);
+    setVerified(false);
   }
 
-  async function submit() {
-    if (!task || !connection || choice === undefined) return;
-    const received = await request<Answer>(connection.url, `/api/tasks/${task.id}/answer`, connection.token, {
-      choice,
-    });
-    setResult(received);
-    setCatalog((current) => current && { ...current, findings: received.findings });
-    if (received.correct) {
-      await refresh(connection);
-    }
-  }
-
-  const done = new Set(catalog?.findings.map((item) => item.taskId));
   return (
     <SafeAreaView style={styles.root}>
       <StatusBar style="light" />
@@ -170,89 +156,20 @@ export default function App() {
             />
             <Button title="Pair client" disabled={busy || code.length !== 12} onPress={() => action(pair)} />
           </>
-        ) : task ? (
-          <>
-            <Pressable
-              onPress={() => {
-                setTask(undefined);
-                setChoice(undefined);
-                setResult(undefined);
-                setError('');
-              }}
-              accessibilityRole="button"
-            >
-              <Text style={styles.link}>← Mobile cases</Text>
-            </Pressable>
-            <Text style={styles.label}>
-              {catalog?.tasks.find((item) => item.id === task.id)?.reference || 'Activity record'} ·{' '}
-              {task.points} XP
-            </Text>
-            <Text style={styles.heading}>
-              {catalog?.tasks.find((item) => item.id === task.id)?.title ?? task.asset}
-            </Text>
-            <View style={styles.card}>
-              <Text style={styles.cardTitle}>Observed evidence</Text>
-              <Text style={styles.text}>{task.evidence}</Text>
-            </View>
-            <Text style={styles.cardTitle}>Choose the control that addresses the finding</Text>
-            {task.choices.map((item, index) => (
-              <Pressable
-                key={index}
-                accessibilityRole="radio"
-                accessibilityState={{ checked: choice === index }}
-                style={[styles.card, choice === index && styles.selected]}
-                disabled={busy}
-                onPress={() => {
-                  setChoice(index);
-                  setResult(undefined);
-                }}
-              >
-                <Text style={styles.option}>{item}</Text>
-              </Pressable>
-            ))}
-            <Button
-              title="Check control"
-              disabled={busy || choice === undefined}
-              onPress={() => action(submit)}
-            />
-            {result && (
-              <View style={styles.card}>
-                <Text style={styles.cardTitle}>
-                  {result.correct ? 'Control verified' : 'Recheck the evidence'}
-                </Text>
-                <Text style={styles.text}>
-                  {result.verification ?? 'That control leaves the security boundary exposed.'}
-                </Text>
-              </View>
-            )}
-          </>
         ) : (
           <>
-            <Text style={styles.heading}>Mobile cases</Text>
-            <Text style={styles.text}>
-              {done.size} of 60 cases completed across the workspace ·{' '}
-              {catalog?.findings.reduce((sum, item) => sum + item.points, 0) ?? 0} XP
-            </Text>
+            <Text style={styles.heading}>Local storefront</Text>
+            <Text style={styles.text}>{connection.url}</Text>
+            <Text style={styles.text}>{verified ? 'Device paired' : 'Pairing status unavailable'}</Text>
+            <Button
+              title="Open storefront"
+              disabled={!verified || busy}
+              onPress={() => action(() => Linking.openURL(connection.url))}
+            />
             <View style={styles.actions}>
               <Button title="Refresh" disabled={busy} onPress={() => action(() => refresh(connection))} />
               <Button title="Disconnect" disabled={busy} onPress={() => action(disconnect)} />
             </View>
-            {catalog?.tasks.map((item) => (
-              <Pressable
-                key={item.id}
-                accessibilityRole="button"
-                style={styles.card}
-                onPress={() => setTask(item)}
-              >
-                <Text style={styles.label}>
-                  {done.has(item.id) ? item.reference : item.id.toUpperCase()} · {item.difficulty}
-                </Text>
-                <Text style={styles.cardTitle}>
-                  {done.has(item.id) ? '✓ ' : ''}
-                  {done.has(item.id) ? item.title : item.asset}
-                </Text>
-              </Pressable>
-            ))}
           </>
         )}
         {error && (
@@ -280,18 +197,6 @@ const styles = StyleSheet.create({
     padding: 12,
     borderRadius: 8,
   },
-  link: { color: '#a9e5bd', paddingBottom: 10 },
-  card: {
-    backgroundColor: '#15202b',
-    borderColor: '#2c3944',
-    borderWidth: 1,
-    padding: 13,
-    borderRadius: 9,
-    gap: 6,
-  },
-  selected: { borderColor: '#a9e5bd', backgroundColor: '#20332c' },
-  cardTitle: { color: '#e5ebee', fontWeight: '700', fontSize: 16 },
-  option: { color: '#e5ebee', fontSize: 14 },
   button: { backgroundColor: '#a9e5bd', borderRadius: 8, padding: 11, alignItems: 'center' },
   buttonText: { color: '#142820', fontSize: 14, fontWeight: '700' },
   disabled: { opacity: 0.45 },

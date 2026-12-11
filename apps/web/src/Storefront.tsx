@@ -210,9 +210,6 @@ export function Storefront({ path }: { path: string }) {
           ))}
         </div>
         {!visible.length && <Notice>No matching products.</Notice>}
-        <a className="service-link" href="#/workspace/documents">
-          Catalog service activity <ArrowRight size={14} />
-        </a>
       </>
     );
   }
@@ -240,9 +237,6 @@ export function Storefront({ path }: { path: string }) {
                 {message} <a href="#/cart">View cart →</a>
               </Notice>
             )}
-            <a className="service-link" href="#/workspace/documents">
-              Product service activity <ArrowRight size={14} />
-            </a>
           </section>
         </div>
       </>
@@ -307,9 +301,6 @@ export function Storefront({ path }: { path: string }) {
           </form>
           {message && <Notice>{message}</Notice>}
         </section>
-        <a className="service-link" href="#/workspace/accounts">
-          Account activity <ArrowRight size={14} />
-        </a>
       </>
     );
   }
@@ -337,9 +328,6 @@ export function Storefront({ path }: { path: string }) {
               </strong>
             </div>
           </section>
-          <a className="service-link" href="#/workspace/billing">
-            Order activity <ArrowRight size={14} />
-          </a>
         </>
       );
     }
@@ -348,7 +336,7 @@ export function Storefront({ path }: { path: string }) {
         <Header title="Orders">Review your local demo order history.</Header>
         {state.orders.length ? (
           <section className="panel spacious">
-            <ul className="activity-list">
+            <ul className="order-history">
               {state.orders.map((item) => (
                 <li key={item.id}>
                   <a href={`#/orders/${item.id}`}>
@@ -370,9 +358,6 @@ export function Storefront({ path }: { path: string }) {
             </a>
           </section>
         )}
-        <a className="service-link" href="#/workspace/billing">
-          Order activity <ArrowRight size={14} />
-        </a>
       </>
     );
   }
@@ -432,9 +417,6 @@ export function Storefront({ path }: { path: string }) {
             </section>
           </div>
         )}
-        <a className="service-link" href="#/workspace/billing">
-          Checkout activity <ArrowRight size={14} />
-        </a>
       </>
     );
   }
@@ -491,9 +473,6 @@ export function Storefront({ path }: { path: string }) {
           </a>
         </section>
       )}
-      <a className="service-link" href="#/workspace/billing">
-        Cart activity <ArrowRight size={14} />
-      </a>
     </>
   );
 }

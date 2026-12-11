@@ -2,7 +2,7 @@ import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import type { Finding, ModelConnection, ModelProvider } from '@zaafhub/shared';
+import type { ModelConnection, ModelProvider } from '@zaafhub/shared';
 
 export class Store {
   private readonly db: DatabaseSync;
@@ -22,24 +22,9 @@ export class Store {
     }
     this.db.exec(`
       PRAGMA journal_mode = WAL;
-      CREATE TABLE IF NOT EXISTS progress (task_id TEXT PRIMARY KEY, points INTEGER NOT NULL, completed_at TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS devices (token_hash TEXT PRIMARY KEY);
       CREATE TABLE IF NOT EXISTS connections (provider TEXT PRIMARY KEY, model TEXT NOT NULL, encrypted_key TEXT NOT NULL);
     `);
-  }
-
-  findings(): Finding[] {
-    return this.db
-      .prepare(
-        'SELECT task_id AS taskId, points, completed_at AS completedAt FROM progress ORDER BY completed_at DESC, task_id ASC',
-      )
-      .all() as unknown as Finding[];
-  }
-
-  complete(taskId: string, points: number) {
-    this.db
-      .prepare('INSERT OR IGNORE INTO progress VALUES (?, ?, ?)')
-      .run(taskId, points, new Date().toISOString());
   }
 
   pairDevice() {

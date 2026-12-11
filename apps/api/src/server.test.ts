@@ -5,8 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { AddressInfo } from 'node:net';
 import test from 'node:test';
-import { AREAS, MODEL_CHECK_PROMPT } from '@zaafhub/shared';
-import { CASES } from './cases.js';
+import { MODEL_CHECK_PROMPT } from '@zaafhub/shared';
 import { createApplication } from './server.js';
 
 async function listen(app: ReturnType<typeof createApplication>) {
@@ -25,7 +24,7 @@ function client(origin: string, headers: Record<string, string> = {}) {
     });
 }
 
-test('60 cases are reachable and score only once through the web and mobile APIs', async (t) => {
+test('mobile pairing codes are single-use and paired devices can be revoked after restart', async (t) => {
   const directory = await mkdtemp(join(tmpdir(), 'zaafhub-release-'));
   let app = createApplication({ dataDirectory: directory });
   t.after(async () => {
@@ -34,68 +33,43 @@ test('60 cases are reachable and score only once through the web and mobile APIs
   });
   const origin = await listen(app);
   const anonymous = client(origin);
-  const initial = await (await client(origin, { 'x-zaafhub-client': 'web' })('/api/bootstrap')).json();
-  const web = client(origin, { 'x-zaafhub-control': initial.controlToken });
-  assert.equal(initial.tasks.length, 60);
-  assert.ok(
-    initial.tasks.every(
-      (task: { title: string; asset: string; reference: string }) =>
-        task.title === task.asset && task.reference === '',
-    ),
-  );
-  assert.deepEqual(AREAS.flatMap((area) => area.caseIds).sort(), CASES.map(({ task }) => task.id).sort());
-  assert.deepEqual(
-    Object.fromEntries(
-      ['web', 'api', 'mobile', 'ai'].map((track) => [
-        track,
-        CASES.filter(({ task }) => task.track === track).length,
-      ]),
-    ),
-    { web: 20, api: 12, mobile: 20, ai: 8 },
-  );
-  assert.ok(
-    initial.tasks.every((item: Record<string, unknown>) => !('control' in item) && !('verification' in item)),
-  );
-  assert.equal((await anonymous('/api/tasks/web-01/answer', 'POST', { choice: 0 })).status, 401);
+  const session = await (await client(origin, { 'x-zaafhub-client': 'web' })('/api/bootstrap')).json();
+  const web = client(origin, { 'x-zaafhub-control': session.controlToken });
+  assert.equal((await anonymous('/api/mobile/session')).status, 401);
 
   const pair = await (await web('/api/device/code', 'POST', {})).json();
   const device = await (await anonymous('/api/device/pair', 'POST', { code: pair.code })).json();
   assert.equal((await anonymous('/api/device/pair', 'POST', { code: pair.code })).status, 401);
-  const mobile = client(origin, { authorization: `Bearer ${device.token}` });
-  assert.equal((await (await mobile('/api/mobile/catalog')).json()).tasks.length, 20);
-  assert.equal((await mobile('/api/tasks/web-01/answer', 'POST', { choice: 0 })).status, 404);
+  const headers = { authorization: `Bearer ${device.token}` };
+  const mobile = client(origin, headers);
+  assert.deepEqual(await (await mobile('/api/mobile/session')).json(), { paired: true });
 
-  for (const item of CASES) {
-    await t.test(item.task.id, async () => {
-      const send = item.task.track === 'mobile' ? mobile : web;
-      const answerPath = `/api/tasks/${item.task.id}/answer`;
-      const wrong = await (await send(answerPath, 'POST', { choice: (item.control + 1) % 3 })).json();
-      assert.equal(wrong.correct, false);
-      assert.equal(wrong.verification, undefined);
-      assert.ok(!wrong.findings.some((entry: { taskId: string }) => entry.taskId === item.task.id));
-      const done = await (await send(answerPath, 'POST', { choice: item.control })).json();
-      assert.equal(done.correct, true);
-      assert.equal(done.verification, item.verification);
-      const again = await (await send(answerPath, 'POST', { choice: item.control })).json();
-      assert.deepEqual(again.findings, done.findings);
-      assert.equal(
-        again.findings.find((entry: { taskId: string }) => entry.taskId === item.task.id)?.points,
-        item.task.points,
-      );
-    });
-  }
-  const completed = (await (await mobile('/api/mobile/catalog')).json()).findings;
-  assert.equal(completed.length, 60);
   await app.close();
   app = createApplication({ dataDirectory: directory });
   const restarted = await listen(app);
-  const persisted = await (
-    await client(restarted, { authorization: `Bearer ${device.token}` })('/api/mobile/catalog')
-  ).json();
-  assert.deepEqual(persisted.findings, completed);
+  const currentDevice = client(restarted, headers);
+  assert.deepEqual(await (await currentDevice('/api/mobile/session')).json(), { paired: true });
+  const renewed = await (await client(restarted, { 'x-zaafhub-client': 'web' })('/api/bootstrap')).json();
+  const control = client(restarted, { 'x-zaafhub-control': renewed.controlToken });
+  assert.equal((await control('/api/device/revoke', 'POST', {})).status, 200);
+  assert.equal((await currentDevice('/api/mobile/session')).status, 401);
 });
 
-test('hosted provider routing and credentials are isolated from the case API', async (t) => {
+test('the removed training data and routes are no longer served', async (t) => {
+  const app = createApplication({ dataDirectory: ':memory:' });
+  t.after(() => app.close());
+  const origin = await listen(app);
+  const bootstrap = await (
+    await client(origin, { 'x-zaafhub-client': 'web' })('/api/bootstrap?study=1')
+  ).json();
+  assert.deepEqual(Object.keys(bootstrap), ['controlToken']);
+  const web = client(origin, { 'x-zaafhub-control': bootstrap.controlToken });
+  assert.deepEqual(await (await web('/api/health')).json(), { name: 'ZaafHUB' });
+  assert.equal((await web('/api/mobile/catalog')).status, 404);
+  assert.equal((await web('/api/tasks/web-01/answer', 'POST', { choice: 0 })).status, 404);
+});
+
+test('hosted provider routing and credentials are isolated by provider', async (t) => {
   const reply = 'Enforce tenant membership before reading a document.';
   const calls: string[] = [];
   const transport: typeof fetch = async (input, init) => {

@@ -1,7 +1,7 @@
 # Security
 
-ZaafHUB is a local training storefront for reviewing synthetic security findings. The public application presents static evidence and defensive controls. It does not expose executable vulnerability reproductions.
+ZaafHUB runs a local demo storefront with optional device pairing and hosted model connections.
 
-Keep live provider keys and the local `.data/` directory out of version control. The browser control API is intended for the host computer. Only explicitly trusted private networks should use optional device pairing.
+Keep provider keys and the local `.data/` directory out of version control. Use fictional shipping details. The browser settings API is intended for the host computer. Enable device pairing over the network only on a trusted private network.
 
 Report security issues privately using GitHub's vulnerability reporting feature if it is enabled. Include the affected version, observed behavior and impact. Omit credentials and personal data.

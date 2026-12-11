@@ -1,5 +1,3 @@
-import type { Catalog } from '@zaafhub/shared';
-
 let token = '';
 
 export async function api<T>(path: string, method = 'GET', data?: unknown): Promise<T> {
@@ -17,10 +15,7 @@ export async function api<T>(path: string, method = 'GET', data?: unknown): Prom
   return result as T;
 }
 
-export async function bootstrap(study = false) {
-  const result = await api<Catalog & { controlToken: string }>(
-    study ? '/api/bootstrap?study=1' : '/api/bootstrap',
-  );
+export async function bootstrap() {
+  const result = await api<{ controlToken: string }>('/api/bootstrap');
   token = result.controlToken;
-  return { tasks: result.tasks, findings: result.findings };
 }

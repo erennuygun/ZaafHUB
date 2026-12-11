@@ -5,7 +5,6 @@ import { join } from 'node:path';
 import express, { type ErrorRequestHandler, type Request, type RequestHandler } from 'express';
 import { MODEL_PROVIDERS, type ModelProvider } from '@zaafhub/shared';
 import { ProviderError } from './ai.js';
-import { CASES } from './cases.js';
 import { checkHostedModel, hostedModelId, listHostedModels } from './hosted-models.js';
 import { Store } from './store.js';
 
@@ -42,8 +41,6 @@ export function createApplication(options: Options) {
   const server = createServer(app);
   const store = new Store(options.dataDirectory);
   const token = randomBytes(32).toString('hex');
-  const cases = new Map(CASES.map((item) => [item.task.id, item]));
-  const tasks = CASES.map((item) => item.task);
   const originList = new Set(
     [options.port ?? 8790, 5175].flatMap((port) =>
       ['localhost', '127.0.0.1', '[::1]'].map((host) => `http://${host}:${port}`),
@@ -93,28 +90,16 @@ export function createApplication(options: Options) {
     if (!isWeb(req)) return res.status(401).json({ message: 'Open ZaafHUB in the local browser.' });
     next();
   };
-  const catalog = (study = false) => {
-    const findings = store.findings();
-    const completed = new Set(findings.map((item) => item.taskId));
-    return {
-      tasks: tasks.map((task) =>
-        study || completed.has(task.id) ? task : { ...task, title: task.asset, reference: '' },
-      ),
-      findings,
-    };
-  };
-
-  app.get('/api/health', (_req, res) => res.json({ name: 'ZaafHUB', cases: tasks.length }));
+  app.get('/api/health', (_req, res) => res.json({ name: 'ZaafHUB' }));
   app.get('/api/bootstrap', (req, res) => {
     if (!loopback(req.socket.remoteAddress) || req.get('x-zaafhub-client') !== 'web') {
       return res.status(403).json({ message: 'The web controls are available on the host computer.' });
     }
-    res.json({ ...catalog(req.query.study === '1'), controlToken: token });
+    res.json({ controlToken: token });
   });
-  app.get('/api/mobile/catalog', (req, res) => {
+  app.get('/api/mobile/session', (req, res) => {
     if (!isMobile(req)) return res.status(401).json({ message: 'Pair the mobile client first.' });
-    const data = catalog();
-    res.json({ ...data, tasks: data.tasks.filter((task) => task.track === 'mobile') });
+    res.json({ paired: true });
   });
   app.post('/api/device/code', control, (_req, res) => {
     pairing = {
@@ -140,26 +125,6 @@ export function createApplication(options: Options) {
     store.revokeDevices();
     pairing = undefined;
     res.json({ ok: true });
-  });
-
-  app.post('/api/tasks/:id/answer', (req, res) => {
-    const web = isWeb(req);
-    if (!web && !isMobile(req))
-      return res.status(401).json({ message: 'A local session or paired device is required.' });
-    const item = cases.get(String(req.params.id));
-    if (!item || (!web && item.task.track !== 'mobile'))
-      return res.status(404).json({ message: 'Case not found.' });
-    const choice = req.body?.choice;
-    if (!Number.isInteger(choice) || choice < 0 || choice >= item.task.choices.length) {
-      return res.status(400).json({ message: 'Choose one of the available controls.' });
-    }
-    const correct = choice === item.control;
-    if (correct) store.complete(item.task.id, item.task.points);
-    res.json({
-      correct,
-      findings: store.findings(),
-      ...(correct ? { verification: item.verification } : {}),
-    });
   });
 
   const modelPath = '/api/control/model-connections';
