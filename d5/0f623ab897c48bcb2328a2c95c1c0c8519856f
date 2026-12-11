@@ -1,0 +1,103 @@
+apps/api/src/lab/routes-exposed.ts
+  s_39f3f0529b8c68::t_ca5b5b2292d171 1-104
+  s_39f3f0529b8c68::t_35018d879b04ec 105-107
+apps/web/src/App.tsx
+  s_39f3f0529b8c68::t_684957fa3c52a0 2-20,22-29,32-35,39-50,52,54-55,62-80,83-106,109-112
+  s_39f3f0529b8c68::t_0e75bf185c9dde 113
+docs/writeup.md
+  s_39f3f0529b8c68::t_4f08c37b993349 1-401
+apps/api/src/lab/routes-files.ts
+  s_39f3f0529b8c68::t_d1f8b385afd362 1-194
+  s_39f3f0529b8c68::t_ac3aea468ff412 195-197
+scripts/generate-challenge-doc.mjs
+  s_39f3f0529b8c68::t_5538cc025fc4c2 1-32
+  s_39f3f0529b8c68::t_6cdc8e2685fcb7 33-35
+apps/api/src/server.ts
+  s_39f3f0529b8c68::t_4f0c2cd755321d 9-11,42,44,50-53,56-58,61-65,96-100,158,160-161,163-164,166-171,176-179
+  s_39f3f0529b8c68::t_5ff381f51dded2 180
+apps/api/src/lab/routes-xss.ts
+  s_39f3f0529b8c68::t_01a080b8a206e6 1-145
+  s_39f3f0529b8c68::t_623bb3c6685d5f 146-148
+apps/web/src/api.ts
+  s_39f3f0529b8c68::t_8de0fee8560939 1-96
+apps/web/src/pages/Scoreboard.tsx
+  s_39f3f0529b8c68::t_4f4358c62ae41c 1-94
+apps/web/src/pages/Mobile.tsx
+  s_39f3f0529b8c68::t_c1426f153c1ff1 1-115
+  s_39f3f0529b8c68::t_82d575f1e10ccb 116-118
+apps/api/src/lab/helpers.ts
+  s_39f3f0529b8c68::t_aeaae9ae0d68b7 1-102,106-107,115-184
+  s_39f3f0529b8c68::t_614388a3cad1dd 103-105,108-114
+apps/api/src/lab/data.ts
+  s_39f3f0529b8c68::t_e4572271140064 1-122
+  s_39f3f0529b8c68::t_389cba9697ee8d 123-125
+apps/web/src/pages/Playground.tsx
+  s_39f3f0529b8c68::t_55ed2be36b106c 1-264
+  s_39f3f0529b8c68::t_ccda2eeb3ce36a 265-267
+apps/web/src/pages/Challenges.tsx
+  s_39f3f0529b8c68::t_9538aaa6d45c7a 1-147
+  s_39f3f0529b8c68::t_f93056b53adb74 148-150
+scripts/run-challenge-tests.mjs
+  s_39f3f0529b8c68::t_11546d8449f8b3 1-20
+apps/api/src/lab/engine.ts
+  s_39f3f0529b8c68::t_b7fb52fb35b2b6 1-171
+apps/web/src/pages/SearchPage.tsx
+  s_39f3f0529b8c68::t_b69b39634896ad 1-99
+  s_39f3f0529b8c68::t_a75fed12ac53c4 100-102
+apps/mobile/App.tsx
+  s_39f3f0529b8c68::t_9da8f5db771456 18-27,54,60,91-92,100,104-108,128-136,142-143,150-153,157
+apps/api/src/lab/challenges.ts
+  s_39f3f0529b8c68::t_649b94ce3b627b 1-213
+  s_39f3f0529b8c68::t_8540857583c40a 214-216
+apps/api/src/lab/routes-meta-auth.ts
+  s_39f3f0529b8c68::t_a2ace2f3f516d6 1-270
+  s_39f3f0529b8c68::t_72badc7aec9067 271-273
+apps/api/src/lab/routes-injection.ts
+  s_39f3f0529b8c68::t_90985c9f662f0a 1-253
+  s_39f3f0529b8c68::t_d55da1b160f240 254-256
+tests/storefront.spec.ts
+  s_39f3f0529b8c68::t_07bc22c1b630e4 3,5-11,14-29,32-42
+apps/web/src/pages/Dashboard.tsx
+  s_39f3f0529b8c68::t_ea404be4dcd6b5 1-176
+  s_39f3f0529b8c68::t_adea04ad45bb89 177-179
+scripts/verify-challenges.mjs
+  s_39f3f0529b8c68::t_7956acbf96819f 1-322
+  s_39f3f0529b8c68::t_ea468e69e5347e 323-325
+apps/api/src/lab/routes-access.ts
+  s_39f3f0529b8c68::t_c74eb1805be95b 1-173
+  s_39f3f0529b8c68::t_f0b3f64b4b5891 174-176
+scripts/capture-writeup.mjs
+  s_39f3f0529b8c68::t_2ebd11b6486271 1-143
+  s_39f3f0529b8c68::t_80d41468a2f6dc 144-146
+apps/api/src/lab/routes-crypto-client.ts
+  s_39f3f0529b8c68::t_8685f23670c203 22
+  s_39f3f0529b8c68::t_364de6d488e683 1-21,23-260
+  s_39f3f0529b8c68::t_e758f7ed4d4bec 261-263
+apps/web/src/pages/Shop.tsx
+  s_39f3f0529b8c68::t_48d804154f66e2 1-189
+  s_39f3f0529b8c68::t_8d5c1ac206670b 190-192
+apps/api/src/lab/routes-api-http.ts
+  s_39f3f0529b8c68::t_ae393b8e79c352 1-188
+  s_39f3f0529b8c68::t_10b29964884a39 189-191
+apps/api/src/lab/routes.ts
+  s_39f3f0529b8c68::t_0fa9e7498311f8 1-39
+  s_39f3f0529b8c68::t_1b3b8f81c7000f 40-42
+apps/web/index.html
+  s_39f3f0529b8c68::t_99072928d102ee 9,11,15
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d50f623ab897c48bcb2328a2c95c1c0c8519856f",
+  "prompts": {},
+  "sessions": {
+    "s_39f3f0529b8c68": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d990dd054ffeNUsjCdCp6GuULo",
+        "model": "deepseek-v41-flash-1017-uncensored"
+      },
+      "human_author": "EREN UYGUN <eren.uygun@turkcell.com.tr>"
+    }
+  }
+}
