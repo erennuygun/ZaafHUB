@@ -37,6 +37,20 @@ try {
   await capture('/models', 'Provider settings', 'models.jpg');
   for (const { task } of CASES) await capture(`/case/${task.id}`, task.asset, `cases/${task.id}.jpg`);
 
+  const mobile = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+  });
+  await mobile.goto(origin);
+  await mobile.getByRole('heading', { name: 'Essentials for the way you work.', exact: true }).waitFor();
+  await mobile.screenshot({
+    path: dir + 'storefront-mobile.jpg',
+    type: 'jpeg',
+    quality: 84,
+    animations: 'disabled',
+  });
+
   for (const [file, trackTitles, tracks] of [
     ['web-api', 'Web and API', ['web', 'api']],
     ['mobile', 'Mobile', ['mobile']],

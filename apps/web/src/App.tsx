@@ -5,7 +5,6 @@ import {
   ArrowUpRight,
   BookOpen,
   CheckCircle2,
-  ChevronRight,
   CircuitBoard,
   LayoutGrid,
   Laptop,
@@ -36,11 +35,12 @@ import { Workspace, WorkspaceArea } from './Workspace';
 import { Storefront } from './Storefront';
 
 const icons = { web: Laptop, api: Network, mobile: Smartphone, ai: Sparkles };
-const nav = [
+const storeNav = [
   { href: '/', title: 'Shop', icon: ShoppingBag },
-  { href: '/cart', title: 'Cart', icon: ShoppingCart },
   { href: '/orders', title: 'Orders', icon: ListChecks },
   { href: '/account', title: 'Account', icon: UserRound },
+];
+const workspaceNav = [
   { href: '/workspace', title: 'Service activity', icon: LayoutGrid },
   { href: '/library', title: 'Study catalog', icon: BookOpen },
   { href: '/scoreboard', title: 'Scoreboard', icon: Trophy },
@@ -100,110 +100,96 @@ export default function App() {
     : undefined;
   const task = catalog?.tasks.find((item) => item.id === caseId);
   const findings = catalog?.findings ?? [];
-  const xp = findings.reduce((sum, item) => sum + item.points, 0);
-  const title = caseId
-    ? 'Activity record'
-    : (area?.name ??
-      nav.find((item) => item.href === path)?.title ??
-      (shopping ? 'Shop' : 'Service activity'));
+  const active = (href: string) =>
+    pathname === href ||
+    (href === '/' && pathname.startsWith('/product/')) ||
+    (href === '/orders' && pathname.startsWith('/orders/')) ||
+    (href === '/cart' && pathname === '/checkout') ||
+    (href === '/workspace' && (caseId !== null || area !== undefined));
+  const links = (items: typeof storeNav) =>
+    items.map(({ href, title, icon: Icon }) => (
+      <a key={href} href={`#${href}`} aria-current={active(href) ? 'page' : undefined}>
+        <Icon size={16} aria-hidden="true" />
+        <span>{title}</span>
+      </a>
+    ));
 
   return (
     <div className="app-shell">
-      <aside className="sidebar">
-        <a href="#/" className="brand">
-          <img src="/mark.svg" alt="" />
-          <span>Northstar Supply</span>
-        </a>
-        <div className="workspace">
-          <span className="workspace-icon">N</span>
-          <div>
-            <strong>ZaafHUB</strong>
-            <small>Demo storefront</small>
+      <header className="site-header">
+        <div className="header-main">
+          <a href="#/" className="brand">
+            <img src="/mark.svg" alt="" />
+            <span>Northstar Supply</span>
+          </a>
+          <nav className="store-nav" aria-label="Store">
+            {links(storeNav)}
+          </nav>
+          <a className="header-cart" href="#/cart" aria-current={active('/cart') ? 'page' : undefined}>
+            <ShoppingCart size={18} aria-hidden="true" /> Cart
+          </a>
+        </div>
+        <div className="header-tools">
+          <div className="header-tools-inner">
+            <nav className="utility-nav" aria-label="Training and settings">
+              {links(workspaceNav)}
+            </nav>
+            <span className="header-progress">
+              {findings.length} of {catalog?.tasks.length ?? 60} findings recorded
+            </span>
           </div>
         </div>
-        <nav aria-label="Workspace">
-          {nav.map(({ href, title, icon: Icon }) => (
-            <a
-              key={href}
-              href={`#${href}`}
-              className={path === href || (href === '/workspace' && (caseId || area)) ? 'selected' : ''}
-              aria-current={path === href ? 'page' : undefined}
-            >
-              <Icon size={17} />
-              <span>{title}</span>
-            </a>
-          ))}
-        </nav>
-        <div className="sidebar-progress">
-          <ListChecks size={17} />
-          <div>
-            <strong>
-              {findings.length} of {catalog?.tasks.length ?? 60} complete
-            </strong>
-            <small>{xp} XP earned</small>
-          </div>
-        </div>
-      </aside>
-      <div className="main-shell">
-        <header className="topbar">
-          <span>Workspace</span>
-          <ChevronRight size={15} />
-          <strong>{title}</strong>
-          <span className="local">
-            <i /> Local workspace
-          </span>
-        </header>
-        <main>
-          {error && (
-            <Notice kind="error">
-              {error}{' '}
-              <button type="button" className="btn ghost compact" onClick={() => void refresh()}>
-                Retry
-              </button>
-            </Notice>
-          )}
-          {!catalog ? (
-            <Spinner />
-          ) : caseId ? (
-            task ? (
-              <CaseReview
-                key={task.id}
-                task={task}
-                fromStudy={fromStudy}
-                solved={findings.some((item) => item.taskId === task.id)}
-                onComplete={(next) => {
-                  setCatalog((current) => (current ? { ...current, findings: next } : current));
-                  void refresh();
-                }}
-              />
-            ) : (
-              <Notice kind="error">
-                Case not found. <a href="#/">Return to the workspace</a>
-              </Notice>
-            )
-          ) : path === '/scoreboard' ? (
-            <Scoreboard catalog={catalog} />
-          ) : path === '/models' ? (
-            <>
-              <PageTitle
-                title="Model connections"
-                description="Check access to hosted text models. Case reviews run independently of model providers."
-              />
-              <HostedModels />
-            </>
-          ) : path === '/mobile' ? (
-            <MobilePairing />
-          ) : path === '/library' ? (
-            <Library catalog={catalog} />
-          ) : shopping ? (
-            <Storefront path={pathname} />
-          ) : area ? (
-            <WorkspaceArea key={area.id} area={area} catalog={catalog} />
+      </header>
+      <main>
+        {error && (
+          <Notice kind="error">
+            {error}{' '}
+            <button type="button" className="btn ghost compact" onClick={() => void refresh()}>
+              Retry
+            </button>
+          </Notice>
+        )}
+        {!catalog ? (
+          <Spinner />
+        ) : caseId ? (
+          task ? (
+            <CaseReview
+              key={task.id}
+              task={task}
+              fromStudy={fromStudy}
+              solved={findings.some((item) => item.taskId === task.id)}
+              onComplete={(next) => {
+                setCatalog((current) => (current ? { ...current, findings: next } : current));
+                void refresh();
+              }}
+            />
           ) : (
-            <Workspace catalog={catalog} />
-          )}
-        </main>
-      </div>
+            <Notice kind="error">
+              Case not found. <a href="#/">Return to the workspace</a>
+            </Notice>
+          )
+        ) : path === '/scoreboard' ? (
+          <Scoreboard catalog={catalog} />
+        ) : path === '/models' ? (
+          <>
+            <PageTitle
+              title="Model connections"
+              description="Check access to hosted text models. Case reviews run independently of model providers."
+            />
+            <HostedModels />
+          </>
+        ) : path === '/mobile' ? (
+          <MobilePairing />
+        ) : path === '/library' ? (
+          <Library catalog={catalog} />
+        ) : shopping ? (
+          <Storefront path={pathname} />
+        ) : area ? (
+          <WorkspaceArea key={area.id} area={area} catalog={catalog} />
+        ) : (
+          <Workspace catalog={catalog} />
+        )}
+      </main>
     </div>
   );
 }

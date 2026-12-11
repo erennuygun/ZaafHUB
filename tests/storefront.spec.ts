@@ -1,5 +1,23 @@
 import { expect, test } from '@playwright/test';
 
+test('the light storefront keeps the store navigation above the catalog on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  const header = page.getByRole('banner');
+  const storeNav = header.getByRole('navigation', { name: 'Store', exact: true });
+  await expect(storeNav.getByRole('link', { name: 'Shop', exact: true })).toBeVisible();
+  await expect(header.getByRole('link', { name: 'Cart', exact: true })).toBeVisible();
+  const [navBounds, mainBounds] = await Promise.all([
+    storeNav.boundingBox(),
+    page.getByRole('main').boundingBox(),
+  ]);
+  expect(navBounds!.y + navBounds!.height).toBeLessThanOrEqual(mainBounds!.y);
+  expect(await page.locator('html').evaluate((element) => getComputedStyle(element).colorScheme)).toBe(
+    'light',
+  );
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
 test('browse a product, add it to the cart, save a shipping address and place a demo order', async ({
   page,
 }) => {

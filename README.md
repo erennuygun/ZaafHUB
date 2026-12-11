@@ -6,6 +6,8 @@ Browse Northstar Supply, add products to a cart, manage a shipping address and p
 
 ![Northstar Supply storefront](docs/images/storefront.jpg)
 
+[View the mobile-sized storefront](docs/images/storefront-mobile.jpg).
+
 ZaafHUB has **60 interactive case reviews**. The default storefront and activity screens keep the finding names hidden while you investigate. The optional study catalog shows every title and OWASP reference. Cases use synthetic review records and regression criteria. Shopping and checkout run locally with demo data.
 
 ## Run locally
