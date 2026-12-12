@@ -3,6 +3,7 @@ import { mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Request, Response } from 'express';
+import { LabDb } from './db.js';
 import type { LabEngine } from './engine.js';
 
 export interface MailMessage {
@@ -15,6 +16,7 @@ export interface MailMessage {
 
 export interface LabContext {
   engine: LabEngine;
+  db: LabDb;
   uploadRoot: string;
   mail: MailMessage[];
   award(req: Request, res: Response, id: string): { solved: boolean; points: number };
@@ -170,6 +172,7 @@ export function makeContext(engine: LabEngine, dataDirectory: string): LabContex
   const mail: MailMessage[] = [];
   return {
     engine,
+    db: new LabDb(),
     uploadRoot,
     mail,
     award(req, res, id) {

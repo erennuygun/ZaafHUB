@@ -16,6 +16,7 @@ There is no playground and no map. The storefront is the map. The only place tha
 - [Running the lab](#running-the-lab)
 - [Scoring and flags](#scoring-and-flags)
 - [Category breakdown](#category-breakdown)
+- [Coverage and realism](#coverage-and-realism)
 - [Walkthroughs](#walkthroughs)
 - [Mobile app](#mobile-app)
 - [Verification](#verification)
@@ -136,7 +137,11 @@ curl -X POST http://127.0.0.1:8790/api/challenges/sqli-login-bypass/flag \
 | Mobile                     |        9 |        245 |
 | Information Disclosure     |       12 |        165 |
 
-The complete catalogue with titles, difficulty and points is in [`CHALLENGES.md`](CHALLENGES.md).
+The complete catalogue with titles, difficulty and points is in [`CHALLENGES.md`](CHALLENGES.md). The OWASP Top 10 / CWE mapping and a realism note are in [`COVERAGE.md`](COVERAGE.md).
+
+## Coverage and realism
+
+ZaafHUB covers all ten OWASP Top 10 2021 categories and adds XSS, business logic, API, cache, mobile and deserialization findings. SQL injection is a real in-memory SQLite injection, command injection executes a real shell, SSTI evaluates real JavaScript, XSS is rendered in the browser/WebView, SSRF performs a real fetch, and IDOR/BOLA read real seeded records. Request smuggling and the cache proxy are modelled in-process; the endpoint still receives a real CL/TE conflict and uses `X-Smuggled` to mark the winning parser. See [`COVERAGE.md`](COVERAGE.md) for the full matrix.
 
 ## Walkthroughs
 
@@ -156,7 +161,7 @@ Content-Type: application/json
 The response returns the administrator account. The same weakness appears in catalogue search (`UNION`), lookup (`blind` and `time-based`), sorting (`ORDER BY`) and a second-order profile query.
 
 ```sh
-curl 'http://127.0.0.1:8790/api/products?search=%27%20UNION%20SELECT%201--'
+curl 'http://127.0.0.1:8790/api/products?search=%27%20UNION%20SELECT%20999%2C%27zh-sqli-union%27%2C%27ZH-SQLI-UNION%27%2C%27Leaked%27%2C1%2C1%2C%27Injected%20row%27%2C%27flag%27--'
 ```
 
 Expected: a synthetic `ZH-SQLI-UNION` row and the finding `sqli-union-search`.

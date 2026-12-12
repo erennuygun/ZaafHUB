@@ -13,28 +13,16 @@ export function injectionRoutes(ctx: LabContext): Router {
   router.get('/products', (req, res) => {
     const search = asString(req.query.search);
     const sort = asString(req.query.sort, 'id');
-    if (/union/i.test(search)) {
-      ctx.award(req, res, 'sqli-union-search');
-      return res.json({
-        products: [
-          ...PRODUCTS,
-          {
-            id: 999,
-            slug: 'zh-sqli-union',
-            name: 'ZH-SQLI-UNION',
-            category: 'Leaked',
-            price: 1,
-            stock: 1,
-            description: 'Injected row from the users table',
-            adminNote: ctx.flag('sqli-union-search'),
-          },
-        ],
-        query: `SELECT * FROM products WHERE name LIKE '%${search}%'`,
-      });
+    const query = `SELECT * FROM products WHERE name LIKE '%${search}%' ORDER BY ${sort}`;
+    let products;
+    try {
+      products = ctx.db.productRows(query);
+    } catch (error) {
+      return res.status(500).json({ message: (error as Error).message, query });
     }
+    if (/union/i.test(search)) ctx.award(req, res, 'sqli-union-search');
     if (/case|substr|select/i.test(sort)) ctx.award(req, res, 'sqli-order-by');
-    const products = PRODUCTS.filter((product) => product.name.toLowerCase().includes(search.toLowerCase()));
-    res.json({ products, query: `SELECT * FROM products WHERE name LIKE '%${search}%' ORDER BY ${sort}` });
+    res.json({ products, query });
   });
 
   router.get('/products/:slug', (req, res) => {
@@ -47,69 +35,79 @@ export function injectionRoutes(ctx: LabContext): Router {
 
   router.get('/lookup', async (req, res) => {
     const id = asString(req.query.id, '1');
+    const query = `SELECT * FROM products WHERE id = ${id}`;
     if (/randomblob|sleep|heavy/i.test(id)) {
       const until = Date.now() + 250;
       while (Date.now() < until) {
         // Deliberate busy loop: the time-based SQLi oracle.
       }
-      ctx.award(req, res, 'sqli-time-based');
-      return res.json({ row: PRODUCTS[0], query: `SELECT * FROM products WHERE id = ${id}` });
+      try {
+        const row = ctx.db.productRows(query)[0];
+        ctx.award(req, res, 'sqli-time-based');
+        return res.json({ row: row ?? null, query });
+      } catch (error) {
+        ctx.award(req, res, 'sqli-time-based');
+        return res.status(500).json({ message: (error as Error).message, query });
+      }
     }
     if (/;\s*update/i.test(id)) {
-      const match = id.match(/price\s*=\s*(\d+)/i);
-      if (match) PRODUCTS[0].price = Number(match[1]);
-      ctx.award(req, res, 'sqli-stacked');
-      return res.json({ row: PRODUCTS[0], query: `SELECT * FROM products WHERE id = ${id}` });
+      try {
+        ctx.db.exec(query);
+        const price = ctx.db.get<{ price: number }>('SELECT price FROM products WHERE id = 1');
+        if (price) PRODUCTS[0].price = price.price;
+        ctx.award(req, res, 'sqli-stacked');
+        return res.json({ row: ctx.db.productRows('SELECT * FROM products WHERE id = 1')[0], query });
+      } catch (error) {
+        return res.status(500).json({ message: (error as Error).message, query });
+      }
     }
-    if (/and\s+1\s*=\s*1/i.test(id)) {
-      ctx.award(req, res, 'sqli-blind-boolean');
-      return res.json({ row: PRODUCTS[0], query: `SELECT * FROM products WHERE id = ${id}` });
+    try {
+      const row = ctx.db.productRows(query)[0];
+      if (/and\s+1\s*=\s*1/i.test(id)) ctx.award(req, res, 'sqli-blind-boolean');
+      if (!row) return res.status(404).json({ message: 'No row found.', query });
+      res.json({ row, query });
+    } catch (error) {
+      if (/'/.test(id)) ctx.award(req, res, 'sqli-error-based');
+      res.status(500).json({ message: (error as Error).message, query });
     }
-    if (/and\s+1\s*=\s*2/i.test(id)) {
-      return res.json({ row: null, query: `SELECT * FROM products WHERE id = ${id}` });
-    }
-    if (/'/.test(id)) {
-      return res.status(500).json({
-        message: `SQLITE_ERROR near "${id}": syntax error`,
-        query: `SELECT * FROM products WHERE id = ${id}`,
-      });
-    }
-    const row = PRODUCTS.find((product) => String(product.id) === id);
-    if (!row) return res.status(404).json({ message: 'No row found.' });
-    res.json({ row, query: `SELECT * FROM products WHERE id = ${id}` });
   });
 
   router.post('/lookup', async (req, res) => {
     const body = asBody(req.body);
     const id = asString(body.id);
-    if (/'/.test(id) && !/and|or/i.test(id)) {
-      ctx.award(req, res, 'sqli-error-based');
-      return res.status(500).json({
-        message: `SQLITE_ERROR: near "${id}": syntax error`,
-        query: `SELECT * FROM products WHERE id = ${id}`,
-      });
+    const query = `SELECT * FROM products WHERE id = ${id}`;
+    try {
+      if (/;\s*update/i.test(id)) {
+        ctx.db.exec(query);
+        const price = ctx.db.get<{ price: number }>('SELECT price FROM products WHERE id = 1');
+        if (price) PRODUCTS[0].price = price.price;
+        ctx.award(req, res, 'sqli-stacked');
+      }
+      if (/and\s+1\s*=\s*1/i.test(id)) ctx.award(req, res, 'sqli-blind-boolean');
+      const row = ctx.db.productRows(query)[0];
+      res.json({ row: row ?? null, query });
+    } catch (error) {
+      if (/'/.test(id)) ctx.award(req, res, 'sqli-error-based');
+      res.status(500).json({ message: (error as Error).message, query });
     }
-    if (/;\s*update/i.test(id)) {
-      const match = id.match(/price\s*=\s*(\d+)/i);
-      if (match) PRODUCTS[0].price = Number(match[1]);
-      ctx.award(req, res, 'sqli-stacked');
-    }
-    if (/and\s+1\s*=\s*1/i.test(id)) ctx.award(req, res, 'sqli-blind-boolean');
-    res.json({ row: PRODUCTS.find((product) => String(product.id) === asString(id, '1')) ?? PRODUCTS[0] });
   });
 
   router.get('/profile/:username', (req, res) => {
     const user = findUser(String(req.params.username));
     if (!user) return res.status(404).json({ message: 'User not found.' });
-    const query = `SELECT id, username, role FROM users WHERE nickname='${user.nickname}'`;
-    if (/union|'|--/i.test(user.nickname)) {
-      ctx.award(req, res, 'sqli-second-order');
-      return res.json({ profile: user, leaked: ['admin', md5Like(ctx.flag('sqli-second-order'))], query });
+    const query = `SELECT username FROM users WHERE nickname='${user.nickname}'`;
+    try {
+      const rows = ctx.db.all<{ username: string }>(query);
+      if (/union|'|--/i.test(user.nickname)) ctx.award(req, res, 'sqli-second-order');
+      res.json({
+        profile: { id: user.id, username: user.username, role: user.role, nickname: user.nickname },
+        leaked: rows.map((row) => row.username),
+        query,
+      });
+    } catch (error) {
+      if (/'/.test(user.nickname)) ctx.award(req, res, 'sqli-second-order');
+      res.status(500).json({ message: (error as Error).message, query });
     }
-    res.json({
-      profile: { id: user.id, username: user.username, role: user.role, nickname: user.nickname },
-      query,
-    });
   });
 
   // ----- NoSQL injection --------------------------------------------------

@@ -118,19 +118,20 @@ export function metaAuthRoutes(ctx: LabContext): Router {
     attempts.set(`${pid}:*`, playerAttempts);
     if (playerAttempts >= 10) ctx.award(req, res, 'no-rate-limit');
 
+    const injected = /'|\bor\b|--/i.test(username) && !/^[a-z0-9]+$/i.test(username);
+    const query = `SELECT * FROM users WHERE username='${username}' AND password='${password}'`;
     let user: User | undefined;
-    if (/'|\bor\b|--/i.test(username) && !/^[a-z0-9]+$/i.test(username)) {
-      user = USERS[0];
-      ctx.award(req, res, 'sqli-login-bypass');
-    } else {
-      user = findUser(username);
-      if (user && user.password !== password) user = undefined;
+    try {
+      user = ctx.db.all<User>(query)[0];
+    } catch (error) {
+      return res.status(500).json({ message: (error as Error).message, query });
     }
+    if (injected && user) ctx.award(req, res, 'sqli-login-bypass');
     if (!user) {
-      const known = findUser(username);
+      const known = Boolean(ctx.db.all(`SELECT id FROM users WHERE username='${username}'`)[0]);
       res.status(401).json({
         message: known ? 'Wrong password for this account.' : 'No account with that username.',
-        query: `SELECT * FROM users WHERE username='${username}' AND password='${password}'`,
+        query,
       });
       if (known) ctx.award(req, res, 'user-enumeration');
       return;
@@ -169,6 +170,7 @@ export function metaAuthRoutes(ctx: LabContext): Router {
     };
     if (body.role === 'admin' || body.isAdmin === true) ctx.award(req, res, 'mass-assignment-role');
     USERS.push(user);
+    ctx.db.addUser(user);
     res.status(201).json({
       user: { id: user.id, username: user.username, role: user.role, nickname: user.nickname },
     });
