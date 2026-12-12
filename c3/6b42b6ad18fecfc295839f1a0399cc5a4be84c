@@ -1,0 +1,43 @@
+docs/COVERAGE.md
+  s_39f3f0529b8c68::t_9f83cb005a4023 1-46
+apps/api/src/lab/db.ts
+  s_39f3f0529b8c68::t_b3c91a347f743f 1-158
+README.md
+  s_563713f0a87d90::t_1e24b43b096ca9 10
+apps/api/src/lab/helpers.ts
+  s_563713f0a87d90::t_19c06289274ded 6,19,175
+apps/api/src/lab/routes-meta-auth.ts
+  s_563713f0a87d90::t_182df313f772d2 121-122,124-127,129,131,134,173
+docs/SOLUTIONS.md
+  s_563713f0a87d90::t_4c96f4d300a500 26-40
+docs/writeup.md
+  s_563713f0a87d90::t_125aca3a2c8245 19,140-144,164
+scripts/solutions-data.mjs
+  s_563713f0a87d90::t_6c9b6011d4b651 4-5
+apps/api/src/lab/routes-injection.ts
+  s_39f3f0529b8c68::t_86753512f46251 16-21,23,25,38,44-51,54-62,64-71,78-91,98-109
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "c36b42b6ad18fecfc295839f1a0399cc5a4be84c",
+  "prompts": {},
+  "sessions": {
+    "s_39f3f0529b8c68": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d990dd054ffeNUsjCdCp6GuULo",
+        "model": "deepseek-v41-flash-1017-uncensored"
+      },
+      "human_author": "EREN UYGUN <eren.uygun@turkcell.com.tr>"
+    },
+    "s_563713f0a87d90": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_df0af52dcffeAMlD5gi3UdHIsA",
+        "model": "deepseek-v41-flash-1017-uncensored"
+      },
+      "human_author": "EREN UYGUN <eren.uygun@turkcell.com.tr>"
+    }
+  }
+}
