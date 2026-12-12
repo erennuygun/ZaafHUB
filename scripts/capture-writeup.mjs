@@ -29,9 +29,8 @@ try {
   );
   const page = await context.newPage();
 
-  async function shot(name, wait) {
-    if (wait) await page.getByRole('heading', { name: wait, exact: true }).waitFor();
-    await page.waitForTimeout(350);
+  async function shot(name) {
+    await page.waitForTimeout(400);
     await page.screenshot({ path: out + name, fullPage: false, animations: 'disabled' });
     console.log('captured', name);
   }
@@ -48,10 +47,9 @@ try {
     );
   }
 
-  await page.goto(origin + '/#/dashboard');
-  await page.getByRole('heading', { name: /Break it/ }).waitFor();
+  await page.goto(origin + '/#/');
+  await page.getByRole('heading', { name: /Everyday carry/ }).waitFor();
 
-  // Solve a representative spread of challenges so the scoreboard and dashboard are not empty.
   const solves = [
     [
       '/api/lab/auth/login',
@@ -92,50 +90,51 @@ try {
   ];
   for (const [path, init] of solves) await exploit(path, init ?? {});
 
-  await page.goto(origin + '/#/dashboard');
-  await page.getByRole('heading', { name: /Break it/ }).waitFor();
-  await page.waitForTimeout(500);
-  await shot('01-dashboard.png');
-
-  await page.goto(origin + '/#/challenges');
-  await page.getByRole('heading', { name: '151 ways in' }).waitFor();
-  await page.waitForTimeout(400);
-  await shot('02-challenges.png');
-
-  const card = page.locator('article.challenge', { hasText: 'Log in with default credentials' });
-  await card.getByLabel('Flag for Log in with default credentials').fill('ZAF{DEFAULT-CREDENTIALS}');
-  await card.getByRole('button', { name: 'Submit' }).click();
-  await card.getByText(/Solved! \+10 points/).waitFor();
-  await card.scrollIntoViewIfNeeded();
-  await shot('03-challenge-solved.png');
-
-  await page.goto(origin + '/#/playground');
-  await page.getByRole('heading', { name: 'Poke the API' }).waitFor();
-  const ping = page.locator('article.lab-card', { hasText: 'Ping tool' });
-  await ping.getByLabel('Host').fill('127.0.0.1; id');
-  await ping.getByRole('button', { name: 'Send' }).click();
-  await ping.locator('.output').waitFor();
-  await shot('04-playground-cmdi.png');
+  await page.goto(origin + '/#/');
+  await page.getByRole('heading', { name: /Everyday carry/ }).waitFor();
+  await shot('01-home.png');
 
   await page.goto(origin + '/#/shop');
-  await page.getByRole('heading', { name: 'Essentials, slightly broken.' }).waitFor();
-  await shot('05-shop.png');
+  await page.getByRole('heading', { name: 'Everyday essentials' }).waitFor();
+  await shot('02-shop.png');
+
+  await page.goto(origin + '/#/product/commuter-pack');
+  await page.getByRole('heading', { name: 'Commuter Pack' }).waitFor();
+  await shot('03-product.png');
+
+  await page.getByRole('button', { name: /Add to bag/ }).click();
+  await page.getByRole('link', { name: /Bag/ }).first().click();
+  await page.getByRole('heading', { name: '1 item' }).waitFor();
+  await shot('04-cart.png');
+
+  await page.getByRole('link', { name: /Checkout/ }).click();
+  await page.getByRole('heading', { name: 'Almost yours' }).waitFor();
+  await shot('05-checkout.png');
 
   await page.goto(
     origin +
       '/#/search?q=' +
       encodeURIComponent(
-        '<h2 style="color:#a1273f;margin:0">DOM XSS: &lt;img src=x onerror=alert(1)&gt;</h2>',
+        '<strong style="color:#a1273f">DOM XSS: &lt;img src=x onerror=alert(1)&gt;</strong>',
       ),
   );
-  await page.getByRole('heading', { name: 'Find a product' }).waitFor();
-  await page.waitForTimeout(400);
-  await shot('06-dom-xss.png');
+  await page.getByRole('heading', { name: 'Find your next everyday object' }).waitFor();
+  await shot('06-search.png');
 
-  await page.goto(origin + '/#/scoreboard');
-  await page.getByRole('heading', { name: 'Who got in?' }).waitFor();
-  await page.waitForTimeout(400);
-  await shot('07-scoreboard.png');
+  await page.goto(origin + '/#/account');
+  await page.getByRole('heading', { name: /Your Northstar account/ }).waitFor();
+  await shot('07-account.png');
+
+  await page.goto(origin + '/#/lab');
+  await page.getByRole('heading', { name: 'Findings desk' }).waitFor();
+  await shot('08-research-desk.png');
+
+  const card = page.locator('article.finding', { hasText: 'Log in with default credentials' });
+  await card.getByLabel('Flag for Log in with default credentials').fill('ZAF{DEFAULT-CREDENTIALS}');
+  await card.getByRole('button', { name: /Submit/ }).click();
+  await card.getByText(/Accepted/).waitFor();
+  await card.scrollIntoViewIfNeeded();
+  await shot('09-finding-accepted.png');
 
   const mobile = await browser.newPage({
     viewport: { width: 390, height: 844 },
@@ -149,24 +148,19 @@ try {
     },
     [player, 'Northstar Hunter'],
   );
-  await mobile.goto(origin + '/#/dashboard');
-  await mobile.getByRole('heading', { name: /Break it/ }).waitFor();
+  await mobile.goto(origin + '/#/');
+  await mobile.getByRole('heading', { name: /Everyday carry/ }).waitFor();
   await mobile.waitForTimeout(400);
-  await mobile.screenshot({ path: out + '08-mobile-dashboard.png', fullPage: false, animations: 'disabled' });
-  await mobile.goto(origin + '/#/challenges');
-  await mobile.getByRole('heading', { name: '151 ways in' }).waitFor();
+  await mobile.screenshot({ path: out + '10-mobile-home.png', fullPage: false, animations: 'disabled' });
+  await mobile.goto(origin + '/#/shop');
+  await mobile.getByRole('heading', { name: 'Everyday essentials' }).waitFor();
   await mobile.waitForTimeout(300);
-  await mobile.screenshot({
-    path: out + '09-mobile-challenges.png',
-    fullPage: false,
-    animations: 'disabled',
-  });
+  await mobile.screenshot({ path: out + '11-mobile-shop.png', fullPage: false, animations: 'disabled' });
+  await mobile.goto(origin + '/#/lab');
+  await mobile.getByRole('heading', { name: 'Findings desk' }).waitFor();
+  await mobile.waitForTimeout(300);
+  await mobile.screenshot({ path: out + '12-mobile-research.png', fullPage: false, animations: 'disabled' });
   console.log('captured mobile screens');
-
-  await page.goto(origin + '/#/mobile');
-  await page.getByRole('heading', { name: 'ZaafHUB in your pocket' }).waitFor();
-  await page.waitForTimeout(300);
-  await shot('10-mobile-labs.png');
 
   console.log('Write-up screenshots captured in docs/writeup');
 } finally {

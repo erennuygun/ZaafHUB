@@ -72,8 +72,8 @@ export interface Challenge {
   category: string;
   difficulty: 'Easy' | 'Medium' | 'Hard' | 'Expert';
   points: number;
-  description: string;
-  hint: string;
+  description?: string;
+  hint?: string;
   solved: boolean;
 }
 

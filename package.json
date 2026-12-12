@@ -26,8 +26,9 @@
     "mobile:android": "npm run android -w @zaafhub/mobile",
     "format:check": "prettier --check .",
     "test:challenges": "npm run build -w @zaafhub/api && node scripts/run-challenge-tests.mjs",
-    "docs:challenges": "node scripts/generate-challenge-doc.mjs",
-    "docs:writeup": "npm run build && node scripts/capture-writeup.mjs"
+    "docs:challenges": "npm run build -w @zaafhub/api && node scripts/generate-challenge-doc.mjs",
+    "docs:writeup": "npm run build && node scripts/capture-writeup.mjs",
+    "docs:solutions": "npm run build -w @zaafhub/api && node scripts/generate-solutions-doc.mjs"
   },
   "devDependencies": {
     "@playwright/test": "1.66.0",

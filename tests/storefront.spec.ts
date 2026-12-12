@@ -1,43 +1,54 @@
 import { expect, test } from '@playwright/test';
 
-test('dashboard shows the lab score and category progress', async ({ page }) => {
+test('the storefront home page looks and behaves like a shop', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: /Break it/ })).toBeVisible();
-  await expect(page.getByText('151 ways in')).toHaveCount(0);
-  await expect(page.getByText('Challenges').first()).toBeVisible();
-  await expect(page.getByRole('link', { name: /Start hacking/ })).toBeVisible();
-  await page.getByRole('link', { name: /Start hacking/ }).click();
-  await expect(page.getByRole('heading', { name: '151 ways in' })).toBeVisible();
-  await expect(page.locator('article.challenge', { hasText: 'Login as the administrator' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Everyday carry/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Shop the collection' })).toBeVisible();
+  await expect(page.getByText('Free carbon-neutral shipping on orders over $100')).toBeVisible();
+  await page.getByRole('link', { name: 'Shop the collection' }).click();
+  await expect(page.getByRole('heading', { name: 'Everyday essentials' })).toBeVisible();
+  await expect(page.locator('.product-card')).toHaveCount(6);
 });
 
-test('a flag can be submitted and the board updates', async ({ page }) => {
-  await page.goto('/#/challenges');
-  const card = page.locator('article.challenge', { hasText: 'Log in with default credentials' });
-  await card.getByLabel('Flag for Log in with default credentials').fill('ZAF{DEFAULT-CREDENTIALS}');
-  await card.getByRole('button', { name: 'Submit' }).click();
-  await expect(card.getByText(/Solved! \+10 points/)).toBeVisible();
-  await expect(page.locator('.score-pill strong')).toContainText('1/151');
+test('a shopper can add a product and place a demo order', async ({ page }) => {
+  await page.goto('/#/product/commuter-pack');
+  await expect(page.getByRole('heading', { name: 'Commuter Pack' })).toBeVisible();
+  await page.getByRole('button', { name: /Add to bag/ }).click();
+  await expect(page.getByText('Commuter Pack added to your bag.')).toBeVisible();
+  await page.getByRole('link', { name: /Bag/ }).first().click();
+  await expect(page.getByRole('heading', { name: '1 item' })).toBeVisible();
+  await page.getByRole('link', { name: /Checkout/ }).click();
+  await expect(page.getByRole('heading', { name: 'Almost yours' })).toBeVisible();
+  await page.getByRole('button', { name: 'Place order' }).click();
+  await expect(page.getByRole('heading', { name: /Thank you/ })).toBeVisible();
+  await expect(page.getByText(/Order NS-/)).toBeVisible();
 });
 
-test('DOM XSS search can deliver the solve beacon', async ({ page }) => {
-  await page.goto('/#/search');
-  await page.getByLabel('Search the storefront').fill('<img src=x onerror="alert(1)">');
+test('search renders results and the injected markup', async ({ page }) => {
+  await page.goto('/#/search?q=' + encodeURIComponent('<strong>desk</strong>'));
+  await expect(page.locator('.search-summary')).toContainText('desk');
+  await page.getByLabel('Search products').fill('lamp');
   await page.getByRole('button', { name: 'Search' }).click();
-  await expect(page.locator('.search-results')).toContainText('Showing matches for');
-  await page.getByRole('button', { name: 'Send DOM-XSS beacon' }).click();
-  await expect(page.getByText(/beacon delivered/)).toBeVisible();
+  await expect(page.getByRole('link', { name: /Ceramic Desk Lamp/ })).toBeVisible();
 });
 
-test('the shop renders reviews and the mobile layout stays inside the viewport', async ({ page }) => {
-  await page.goto('/#/shop');
-  await expect(page.getByRole('heading', { name: 'Essentials, slightly broken.' })).toBeVisible();
-  await page.getByLabel('Review body').fill('<b>Great pack</b>');
-  await page.getByRole('button', { name: 'Publish review' }).click();
-  await expect(page.locator('.review-list')).toContainText('Great pack');
+test('the research desk accepts a flag', async ({ page }) => {
+  await page.goto('/#/lab');
+  await expect(page.getByRole('heading', { name: 'Findings desk' })).toBeVisible();
+  const card = page.locator('article.finding', { hasText: 'Log in with default credentials' });
+  await card.getByLabel('Flag for Log in with default credentials').fill('ZAF{DEFAULT-CREDENTIALS}');
+  await card.getByRole('button', { name: /Submit/ }).click();
+  await expect(card.getByText(/Accepted/)).toBeVisible();
+});
 
+test('the mobile storefront stays inside the viewport', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/#/challenges');
-  await expect(page.getByRole('heading', { name: '151 ways in' })).toBeVisible();
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: /Everyday carry/ })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await page.getByRole('button', { name: 'Open menu' }).click();
+  const nav = page.getByRole('navigation', { name: 'Store' });
+  await expect(nav.getByRole('link', { name: 'Shop all' })).toBeVisible();
+  await nav.getByRole('link', { name: 'Shop all' }).click();
+  await expect(page.getByRole('heading', { name: 'Everyday essentials' })).toBeVisible();
 });

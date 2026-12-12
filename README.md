@@ -1,10 +1,14 @@
 # ZaafHUB
 
-**ZaafHUB** is a deliberately vulnerable web + mobile storefront for security training. It looks like a small shop; behind the scenes it ships **151 challenges across 14 categories**, from reflected XSS and SQL injection to BOLA, SSTI, SSRF, JWT forgery, cache poisoning, request smuggling, deserialization and mobile-specific bugs.
+**ZaafHUB** is a deliberately vulnerable e-commerce storefront for security training. It presents itself as **Northstar Supply**, a small home-goods shop with a real catalogue, product pages, reviews, bag, checkout, orders and account area. Hidden in the account area is a research desk with **151 findings across 14 categories**.
 
-Every challenge is a real endpoint, has a difficulty and point value, and is verified automatically. A full write-up with screenshots is in [`docs/writeup.md`](docs/writeup.md); the complete catalogue is in [`docs/CHALLENGES.md`](docs/CHALLENGES.md).
+There is no challenge playground and no map: the storefront is the map. Flags are `ZAF{FINDING-ID}`. Most findings also confirm themselves automatically when the vulnerable behaviour fires.
 
-![ZaafHUB dashboard](docs/writeup/01-dashboard.png)
+- Full write-up with screenshots: [`docs/writeup.md`](docs/writeup.md)
+- Finding catalogue: [`docs/CHALLENGES.md`](docs/CHALLENGES.md)
+- Complete answer key: [`docs/SOLUTIONS.md`](docs/SOLUTIONS.md)
+
+![Northstar Supply](docs/writeup/01-home.png)
 
 ## Quick start
 
@@ -22,14 +26,13 @@ Open <http://127.0.0.1:8790>. For hot reload:
 npm run dev   # API :8790, web :5175
 ```
 
-## What is inside
+## The experience
 
-- **Dashboard & challenge board** — category progress, difficulty filters, hints, flag submission.
-- **Playground** — ready-made forms for SQL login, search, XSS, ping, SSTI, SSRF, file reader, LDAP, NoSQL, XXE, JWT and GraphQL.
-- **Store** — catalogue, review wall with stored XSS, client-trusted cart.
-- **Search** — a real `innerHTML` DOM XSS sink.
-- **Mobile app** — Expo client with hardcoded secrets, insecure storage, debug logs, exported activity, BOLA, backup exposure and WebView XSS.
+- **Storefront** — editorial home page, category collections, product pages, reviews, search, bag, demo checkout, order history and account.
+- **Research desk** — reached from the account page or footer. Shows findings, points, flag submission and the leaderboard. No hints, no endpoints.
+- **Mobile app** — Expo client that looks and behaves like a shopping app, with its own hidden research section.
 - **Scoring** — `x-player` header or cookie, persistent progress, live scoreboard.
+- **Real API paths** — `/api/products`, `/api/auth/login`, `/api/orders/:id`, plus the same handlers under `/api/lab/...`.
 
 ### Categories
 
@@ -50,8 +53,6 @@ npm run dev   # API :8790, web :5175
 | Mobile                     |   9 |
 | Information Disclosure     |  12 |
 
-Flags use the form `ZAF{CHALLENGE-ID}`. Most challenges solve automatically when the bug fires.
-
 ## Mobile companion
 
 ```sh
@@ -60,18 +61,19 @@ npm run mobile:ios
 npm run mobile:android
 ```
 
-Generate a pairing code from **Mobile** in the web console, then enter it in the Expo app. The iOS simulator uses `http://127.0.0.1:8790`; the Android emulator uses `http://10.0.2.2:8790`.
+The iOS simulator uses `http://127.0.0.1:8790`; the Android emulator uses `http://10.0.2.2:8790`. The app browses the same catalogue and includes the research desk under **Account**.
 
 ## Validate
 
 ```sh
-npm test                 # unit tests + all 151 challenge exploits
-npm run test:challenges  # only the 151-challenge suite
+npm test                 # unit tests + all 151 findings
+npm run test:challenges  # only the 151-finding suite
 npm run typecheck
 npx playwright install chromium
 npm run test:e2e
 npm run docs:writeup     # refresh write-up screenshots
 npm run docs:challenges  # regenerate docs/CHALLENGES.md
+npm run docs:solutions   # regenerate docs/SOLUTIONS.md
 ```
 
 `npm test` must end with:

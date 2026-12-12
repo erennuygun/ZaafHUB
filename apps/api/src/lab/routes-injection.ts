@@ -2,7 +2,7 @@ import { exec } from 'node:child_process';
 import { promisify } from 'node:util';
 import { Router } from 'express';
 import { asBody, asString, nosqlMatch, renderTemplate, type LabContext } from './helpers.js';
-import { findUser, LDAP_USERS, PRODUCTS, USERS } from './data.js';
+import { findUser, LDAP_USERS, PRODUCTS, REVIEWS, USERS } from './data.js';
 
 const run = promisify(exec);
 
@@ -35,6 +35,14 @@ export function injectionRoutes(ctx: LabContext): Router {
     if (/case|substr|select/i.test(sort)) ctx.award(req, res, 'sqli-order-by');
     const products = PRODUCTS.filter((product) => product.name.toLowerCase().includes(search.toLowerCase()));
     res.json({ products, query: `SELECT * FROM products WHERE name LIKE '%${search}%' ORDER BY ${sort}` });
+  });
+
+  router.get('/products/:slug', (req, res) => {
+    const key = String(req.params.slug);
+    const product = PRODUCTS.find((item) => item.slug === key || String(item.id) === key);
+    if (!product) return res.status(404).json({ message: 'Product not found.' });
+    const reviews = REVIEWS.filter((review) => review.product === product.id);
+    res.json({ product, reviews });
   });
 
   router.get('/lookup', async (req, res) => {

@@ -146,8 +146,8 @@ export class LabEngine {
     return this.state.events.slice(0, limit);
   }
 
-  catalog(): Omit<Challenge, 'flag'>[] {
-    return CHALLENGES.map(({ flag: _flag, ...rest }) => rest);
+  catalog(): Omit<Challenge, 'flag' | 'hint' | 'description'>[] {
+    return CHALLENGES.map(({ flag: _flag, hint: _hint, description: _description, ...rest }) => rest);
   }
 
   challenge(id: string) {

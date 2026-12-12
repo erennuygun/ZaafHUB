@@ -7,6 +7,10 @@ export function accessRoutes(ctx: LabContext): Router {
   const router = Router();
 
   router.get('/orders', (_req, res) => res.json({ orders: ORDERS }));
+  router.get('/account/orders', (req, res) => {
+    res.json({ orders: ORDERS.filter((order) => order.user === 2) });
+  });
+
   router.get('/orders/:id', (req, res) => {
     const order = ORDERS.find((item) => String(item.id) === String(req.params.id));
     if (!order) return res.status(404).json({ message: 'Order not found.' });

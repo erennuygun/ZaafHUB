@@ -10,9 +10,10 @@
   },
   "dependencies": {
     "@zaafhub/shared": "0.1.0",
+    "lucide-react": "1.89.0",
     "react": "19.3.0",
     "react-dom": "19.3.0",
-    "lucide-react": "1.89.0"
+    "react-router-dom": "^7.18.7"
   },
   "devDependencies": {
     "@types/react": "^19.2.0",

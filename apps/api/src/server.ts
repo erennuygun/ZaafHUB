@@ -156,6 +156,7 @@ export function createApplication(options: Options) {
     );
   });
 
+  app.use('/api', lab.api);
   app.use('/api', (_req, res) => res.status(404).json({ message: 'API route not found.' }));
 
   // ----- Web application --------------------------------------------------
